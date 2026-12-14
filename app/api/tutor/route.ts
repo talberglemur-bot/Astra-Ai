@@ -6,9 +6,18 @@ export const runtime = 'nodejs'
 
 const requestSchema = z.object({
   question: z.string().trim().min(1).max(2000),
-  subject: z.enum(['kjemi', 'matematikk', 'generelt']).default('kjemi'),
+  subject: z.enum(['kjemi', 'matematikk', 'biologi', 'generelt']).default('kjemi'),
   screenshot: z.string().max(3_500_000).optional(),
+  context: z.string().trim().max(1500).optional(),
+  mode: z.enum(['chat', 'word', 'selection']).default('chat'),
+  live: z.boolean().optional(),
 })
+
+const modeInstructions = {
+  chat: 'Svar på spørsmålet til eleven.',
+  word: 'Eleven trykket på et ord i læreboka. Forklar hva ordet betyr i denne sammenhengen med 2–4 korte setninger, og gi gjerne et enkelt eksempel. Ikke bruk overskrifter.',
+  selection: 'Eleven har markert et utdrag fra læreboka og stiller et spørsmål om det. Ta utgangspunkt i utdraget og forklar tydelig og pedagogisk.',
+}
 
 export async function POST(request: Request) {
   const origin = request.headers.get('origin')
@@ -31,20 +40,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Skriv et spørsmål på maks 2000 tegn.' }, { status: 400 })
   }
 
-  const { question, subject, screenshot } = parsed.data
+  const { question, subject, screenshot, context, mode, live } = parsed.data
   if (screenshot && !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(screenshot)) {
     return NextResponse.json({ error: 'Skjermbildet har et ugyldig format.' }, { status: 400 })
   }
 
   try {
-    const content = [{ type: 'text' as const, text: question }]
+    const text = context ? `Utdrag fra læreboka:\n«${context}»\n\n${question}` : question
+    const content = [{ type: 'text' as const, text }]
     if (screenshot) {
       content.push({ type: 'image' as const, image: Buffer.from(screenshot.split(',')[1], 'base64') } as never)
     }
 
     const result = await generateText({
-      model: gateway('anthropic/claude-sonnet-5.5'),
-      system: `Du er Astra, en trygg og oppmuntrende norsk fagveileder. Svar på bokmål, og ikke anta eller finn på navn, alder, innlogging eller personlige opplysninger om den som spør. Fagområde: ${subject}. Forklar fagstoff steg for steg, vis utregninger med tydelige enheter, og hjelp eleven å forstå fremfor å bare gi svaret. Hvis det er et skjermbilde, se etter oppgaven på bildet og kommenter bare relevant faglig innhold. Ikke påstå at du ser noe som ikke er synlig. Hold svaret tydelig og passe kort.`,
+      model: gateway('openai/gpt-4.1-mini'),
+      system: `Du er Astra, en trygg og oppmuntrende norsk fagveileder. Svar på bokmål, og ikke anta eller finn på navn, alder, innlogging eller personlige opplysninger om den som spør. Fagområde: ${subject}. Forklar fagstoff steg for steg, vis utregninger med tydelige enheter, og hjelp eleven å forstå fremfor å bare gi svaret. ${live ? 'Eleven deler skjermen sin direkte med deg, og bildet viser skjermen akkurat nå. Se på det eleven jobber med og svar ut fra det.' : 'Hvis det er et skjermbilde, se etter oppgaven på bildet og kommenter bare relevant faglig innhold.'} Ikke påstå at du ser noe som ikke er synlig. Hold svaret tydelig og passe kort. ${modeInstructions[mode]}`,
       prompt: [{ role: 'user', content }],
       maxOutputTokens: 700,
     })
