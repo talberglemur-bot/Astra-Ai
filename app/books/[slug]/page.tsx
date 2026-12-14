@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Content } from 'v0-cms/react'
 import { ArrowLeft, BookOpen, Sparkles } from 'lucide-react'
+import { BookReader } from '@/components/book-reader'
 import { cms } from '@/lib/cms'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -30,14 +31,9 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
           ))}
           <div className="reader-index-note"><Sparkles size={15} /><p>Står du fast? Spør Astra om et begrep eller et regnestykke.</p><Link href="/#hjem">Spør Astra <span>→</span></Link></div>
         </aside>
-        <article className="reader-article">
-          <div className="reader-book-meta"><span>{book.data.subject}</span><i /> <span>{book.data.level}</span></div>
-          <h1>{book.title}</h1>
-          <p className="reader-description">{book.data.description}</p>
-          <div className="reader-divider" />
-          <div id="introduksjon" className="book-prose"><Content markdown={book.body} /></div>
-          <footer className="reader-footer"><span>Du er i gang — ett steg om gangen.</span><Link href="/#hjem">Tilbake til oversikten <ArrowLeft size={14} /></Link></footer>
-        </article>
+        <BookReader title={book.title} subject={book.data.subject} level={book.data.level} description={book.data.description}>
+          <Content markdown={book.body} />
+        </BookReader>
       </div>
     </main>
   )

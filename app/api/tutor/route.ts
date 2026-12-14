@@ -11,8 +11,14 @@ const requestSchema = z.object({
 })
 
 export async function POST(request: Request) {
-  if (request.headers.get('origin') && request.headers.get('origin') !== new URL(request.url).origin) {
-    return NextResponse.json({ error: 'Ugyldig forespørsel.' }, { status: 403 })
+  const origin = request.headers.get('origin')
+  if (origin) {
+    const originHost = new URL(origin).host
+    const allowedHosts = [request.headers.get('x-forwarded-host'), request.headers.get('host')]
+      .filter((host): host is string => Boolean(host))
+    if (!allowedHosts.includes(originHost)) {
+      return NextResponse.json({ error: 'Forespørselen kom fra en ukjent adresse. Last siden på nytt og prøv igjen.' }, { status: 403 })
+    }
   }
 
   const contentLength = Number(request.headers.get('content-length') || 0)
@@ -38,14 +44,19 @@ export async function POST(request: Request) {
 
     const result = await generateText({
       model: gateway('anthropic/claude-sonnet-5.5'),
-      system: `Du er Astra, en trygg og oppmuntrende norsk privatlærer. Svar på bokmål. Fagområde: ${subject}. Forklar matte og kjemi steg for steg, vis utregninger med tydelig enhet, og hjelp eleven å forstå fremfor å bare gi svaret. Hvis det er et skjermbilde, se etter oppgaven på bildet og kommenter bare relevant faglig innhold. Ikke påstå at du ser noe som ikke er synlig. Hold svaret tydelig og passe kort.`,
+      system: `Du er Astra, en trygg og oppmuntrende norsk fagveileder. Svar på bokmål, og ikke anta eller finn på navn, alder, innlogging eller personlige opplysninger om den som spør. Fagområde: ${subject}. Forklar fagstoff steg for steg, vis utregninger med tydelige enheter, og hjelp eleven å forstå fremfor å bare gi svaret. Hvis det er et skjermbilde, se etter oppgaven på bildet og kommenter bare relevant faglig innhold. Ikke påstå at du ser noe som ikke er synlig. Hold svaret tydelig og passe kort.`,
       prompt: [{ role: 'user', content }],
       maxOutputTokens: 700,
     })
 
     return NextResponse.json({ answer: result.text })
   } catch (error) {
-    console.error('[Astra tutor] AI request failed')
-    return NextResponse.json({ error: 'Astra fikk ikke kontakt med AI akkurat nå. Prøv igjen om litt.' }, { status: 502 })
+    console.error('[Astra tutor] AI request failed', error)
+    const gatewayAuthenticationMissing = error instanceof Error && error.name === 'GatewayAuthenticationError'
+    return NextResponse.json({
+      error: gatewayAuthenticationMissing
+        ? 'Denne forhåndsvisningen fikk ikke tilgang til Vercel AI Gateway. AI-integrasjonen må være tilgjengelig i prosjektets preview-miljø før Astra kan svare.'
+        : 'Astra fikk ikke svar fra AI-tjenesten akkurat nå. Prøv igjen om litt.',
+    }, { status: gatewayAuthenticationMissing ? 503 : 502 })
   }
 }

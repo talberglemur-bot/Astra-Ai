@@ -34,6 +34,8 @@
   --foreground: #18233f;
   --card: #ffffff;
   --card-foreground: #18233f;
+  --surface: #ffffff;
+  --accent-soft: #e4f4ef;
   --primary: #18233f;
   --primary-foreground: #ffffff;
   --secondary: #edf1f6;
@@ -318,3 +320,73 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .reader-footer a { display: inline-flex; align-items: center; gap: 7px; color: var(--primary); text-decoration: none; font-weight: 650; }
 @media (max-width: 760px) { .reader-topbar { height: 58px; padding: 0 16px; } .reader-back { font-size: 0; } .reader-back svg { width: 20px; height: 20px; } .reader-edition { font-size: 0; } .reader-edition svg { width: 18px; height: 18px; } .reader-layout { display: block; padding: 18px 12px 40px; } .reader-index { position: static; margin: 0 4px 14px; } .reader-index h2, .reader-index-note, .reader-index-link:not(.reader-index-active), .reader-index .section-overline { display: none; } .reader-index-link { width: fit-content; } .reader-article { padding: 28px 21px; border-radius: 12px; } .reader-footer { align-items: flex-start; flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+
+.book-card { perspective: 900px; }
+.book-card .book-cover { transform-origin: left center; animation: book-float 5s ease-in-out infinite; transition: transform .35s ease, box-shadow .35s ease; }
+.book-card:nth-child(2n) .book-cover { animation-delay: -2.5s; }
+.book-card:hover .book-cover, .book-card:focus-visible .book-cover { transform: perspective(700px) rotateY(-12deg) translateY(-3px); box-shadow: 5px 8px 13px rgba(24,35,63,.19); }
+.book-cover::before { position: absolute; z-index: 2; top: 0; bottom: 0; left: 0; width: 4px; content: ''; background: rgba(24,35,63,.12); }
+.cover-symbol svg { animation: book-symbol 9s ease-in-out infinite; }
+@keyframes book-float { 0%, 100% { transform: perspective(700px) rotateY(-5deg) translateY(0); } 50% { transform: perspective(700px) rotateY(-2deg) translateY(-3px); } }
+@keyframes book-symbol { 50% { transform: rotate(12deg) scale(1.04); } }
+.reader-word-hint { display: flex; align-items: center; gap: 8px; margin: -16px 0 20px; padding: 11px 13px; border: 1px solid var(--border); border-radius: 9px; background: var(--background); color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+.reader-word-hint svg { flex: 0 0 auto; color: var(--primary); }
+.book-prose { cursor: text; }
+.book-prose p, .book-prose li { -webkit-tap-highlight-color: transparent; }
+.reader-selection-action { position: sticky; bottom: 12px; z-index: 2; width: fit-content; max-width: 100%; margin: 24px auto 0; padding: 7px 8px 7px 13px; display: flex; align-items: center; gap: 11px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: 0 8px 28px rgba(24,35,63,.14); color: var(--muted-foreground); font-size: 12px; }
+.reader-selection-action > span { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reader-selection-action strong { color: var(--foreground); }
+.reader-selection-action button, .reader-ask-submit { min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 12px; font-weight: 650; cursor: pointer; }
+.reader-selection-action .selection-clear { width: 36px; min-height: 36px; padding: 0; background: transparent; color: var(--muted-foreground); }
+.reader-ask-panel { position: fixed; z-index: 30; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); width: min(460px, calc(100vw - 32px)); max-height: min(74dvh, 640px); overflow: auto; padding: 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 18px 60px rgba(24,35,63,.22); }
+.reader-ask-panel > header { display: flex; align-items: center; gap: 11px; margin-bottom: 16px; }
+.reader-ask-panel > header > div { min-width: 0; flex: 1; }
+.reader-ask-panel h2 { margin: 0; font-size: 15px; }
+.reader-ask-panel header p { margin: 3px 0 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+.reader-ask-close { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 9px; background: var(--background); color: var(--muted-foreground); cursor: pointer; }
+.reader-ask-panel form { display: flex; flex-direction: column; gap: 8px; }
+.reader-ask-panel label { color: var(--muted-foreground); font-size: 12px; }
+.reader-ask-panel textarea { width: 100%; min-height: 88px; padding: 12px; resize: vertical; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; line-height: 1.55; }
+.reader-ask-submit { align-self: flex-end; min-height: 44px; padding: 0 16px; }
+.reader-ask-submit:disabled { opacity: .6; cursor: wait; }
+.reader-spinner { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.reader-ask-answer { margin-top: 14px; padding: 14px; border-radius: 10px; background: var(--background); color: var(--foreground); }
+.reader-ask-answer strong { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.reader-ask-answer p { margin: 8px 0 0; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+.reader-ask-error { padding: 10px 12px; border-radius: 8px; background: var(--background); color: var(--foreground); font-size: 12px; line-height: 1.5; }
+.screen-capture-preview { margin: 0 13px 8px; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--background); }
+.screen-capture-preview video { width: 100%; max-height: 190px; display: block; object-fit: contain; background: #18233f; }
+.capture-actions { padding: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.capture-actions > span { flex: 1 1 100%; color: var(--muted-foreground); font-size: 11px; line-height: 1.5; }
+.capture-actions button { min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font-size: 12px; cursor: pointer; }
+.capture-actions button:disabled { opacity: .55; cursor: wait; }
+.capture-actions .capture-stop { background: var(--secondary); color: var(--secondary-foreground); }
+@media (max-width: 640px) {
+  .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .book-card { min-height: 112px; padding: 8px; gap: 8px; }
+  .book-card .book-cover { width: 58px; height: 82px; flex-basis: 58px; padding: 8px 6px; }
+  .book-card .cover-title { font-size: 8px; }
+  .book-card .cover-symbol { right: 2px; bottom: 18px; font-size: 38px; }
+  .book-card .cover-symbol svg { width: 36px; height: 36px; }
+  .book-card .book-info { gap: 5px; }
+  .book-card .book-info > strong { font-size: 10px; }
+  .reader-word-hint { margin-top: -10px; font-size: 12px; }
+  .reader-selection-action { position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); width: 100%; justify-content: space-between; gap: 5px; padding-left: 10px; font-size: 11px; }
+  .reader-selection-action > span { max-width: 100px; }
+  .reader-selection-action button:not(.selection-clear) { padding: 0 10px; font-size: 11px; }
+  .reader-ask-panel { right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: calc(100vw - 16px); max-height: 76dvh; padding: 15px; }
+  .reader-ask-panel textarea { font-size: 16px; }
+  .screen-capture-preview { margin-right: 14px; margin-left: 14px; }
+  .mobile-menu-button { width: 44px; height: 44px; }
+  .reader-back { min-width: 44px; min-height: 44px; }
+  .reader-selection-action button:not(.selection-clear) { min-height: 44px; }
+  .reader-selection-action .selection-clear { width: 44px; min-height: 44px; }
+  .capture-actions button { min-height: 44px; }
+}
+@media (max-width: 900px) {
+  .tutor-mobile .subject-select { min-height: 44px; }
+  .tutor-mobile .tutor-header-actions > .icon-button { width: 44px; height: 44px; }
+  .tutor-mobile .composer-tools .icon-button { width: 44px; height: 44px; }
+  .tutor-mobile .send-button { width: 44px; height: 44px; }
+}

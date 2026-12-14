@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ArrowDownLeft, ArrowRight, Atom, BookOpen, Check, ChevronDown, CircleHelp,
@@ -23,7 +23,7 @@ export type StudyBook = {
 
 type Message = { role: 'assistant' | 'user'; text: string; image?: string }
 const starterMessages: Message[] = [
-  { role: 'assistant', text: 'Hei, Nora! Hva vil du forstå bedre i dag? Du kan spørre om kjemi, matte eller dele et bilde av en oppgave.' },
+  { role: 'assistant', text: 'Hei! Hva vil du forstå bedre i dag? Spør om kjemi, matte eller del et bilde av en oppgave.' },
 ]
 const quickPrompts = ['Forklar mol på en enkel måte', 'Hjelp meg med en likning', 'Hva er en kovalent binding?']
 
@@ -57,10 +57,10 @@ function Sidebar({ active, setActive, mobileOpen, close }: { active: string; set
       {mobileOpen && <button aria-label="Lukk meny" className="mobile-scrim" onClick={close} />}
       <aside className={`sidebar ${mobileOpen ? 'sidebar-open' : ''}`}>
         <a href="#hjem" className="brand" aria-label="Astra, gå til oversikt"><span className="brand-mark"><Sparkles /></span><span>astra<span className="brand-ai">.ai</span></span></a>
-        <div className="workspace-switch"><span className="workspace-avatar">N</span><span className="workspace-label"><strong>Nora sin skole</strong><small>Elevkonto</small></span><ChevronDown size={16} /></div>
+        <div className="workspace-switch"><span className="workspace-avatar"><GraduationCap size={17} /></span><span className="workspace-label"><strong>Min studieplass</strong><small>Personlig arbeidsrom</small></span><ChevronDown size={16} /></div>
         <nav className="side-nav" aria-label="Hovedmeny">
           <span className="nav-caption">ARBEIDSOMRÅDE</span>
-          {links.map(({ label, icon: Icon }) => <button key={label} onClick={() => { setActive(label); close() }} className={`nav-link ${active === label ? 'nav-link-active' : ''}`}><Icon size={18} /><span>{label}</span>{label === 'Notater' && <span className="nav-count">4</span>}</button>)}
+          {links.map(({ label, icon: Icon }) => <button key={label} onClick={() => { setActive(label); close() }} className={`nav-link ${active === label ? 'nav-link-active' : ''}`}><Icon size={18} /><span>{label}</span></button>)}
           <span className="nav-caption nav-caption-spaced">FAG</span>
           <button onClick={() => { setActive('Kjemi'); close() }} className={`nav-link ${active === 'Kjemi' ? 'nav-link-active' : ''}`}><FlaskConical size={18} /><span>Kjemi</span><span className="subject-dot dot-mint" /></button>
           <button onClick={() => { setActive('Matematikk'); close() }} className={`nav-link ${active === 'Matematikk' ? 'nav-link-active' : ''}`}><Command size={18} /><span>Matematikk</span><span className="subject-dot dot-blue" /></button>
@@ -68,7 +68,7 @@ function Sidebar({ active, setActive, mobileOpen, close }: { active: string; set
         <div className="sidebar-bottom">
           <div className="focus-card"><div className="focus-card-icon"><Sparkles size={16} /></div><strong>Fokusmodus</strong><p>20 minutter med full konsentrasjon?</p><button onClick={() => setActive('Fokusmodus')}>Start økt <ArrowRight size={14} /></button></div>
           <button className="nav-link settings-link" onClick={() => setActive('Innstillinger')}><Settings2 size={18} /><span>Innstillinger</span></button>
-          <div className="profile"><span className="profile-avatar">N</span><span className="profile-info"><strong>Nora Berg</strong><small>VG2 · Studiespesialisering</small></span><MoreHorizontal size={18} /></div>
+          <div className="profile"><span className="profile-avatar"><GraduationCap size={16} /></span><span className="profile-info"><strong>Studieprofil</strong><small>Ingen innlogging aktiv</small></span><MoreHorizontal size={18} /></div>
         </div>
       </aside>
     </>
@@ -81,55 +81,97 @@ function TutorPanel({ onClose, mobile = false }: { onClose?: () => void; mobile?
   const [subject, setSubject] = useState('kjemi')
   const [pending, setPending] = useState(false)
   const [screenImage, setScreenImage] = useState<string | null>(null)
+  const [captureStream, setCaptureStream] = useState<MediaStream | null>(null)
+  const [captureReady, setCaptureReady] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
 
-  async function captureScreen() {
+  useEffect(() => {
+    const video = videoRef.current
+    if (video && captureStream) {
+      video.srcObject = captureStream
+      void video.play().catch(() => setError('Forhåndsvisningen kunne ikke startes. Avslutt delingen og prøv igjen.'))
+    }
+    return () => captureStream?.getTracks().forEach((track) => track.stop())
+  }, [captureStream])
+
+  async function startScreenShare() {
     setError('')
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      setError('Skjermdeling støttes ikke i denne nettleseren. Du kan laste opp et bilde i stedet.')
+      setError('Denne nettleseren støtter ikke skjermdeling. Last opp et skjermbilde i stedet.')
       return
     }
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false })
-      const track = stream.getVideoTracks()[0]
-      const settings = track.getSettings()
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.min(settings.width || 1280, 1440)
-      canvas.height = Math.round(canvas.width * (settings.height || 800) / (settings.width || 1280))
-      const video = document.createElement('video')
-      video.srcObject = stream
-      video.muted = true
-      await video.play()
-      const context = canvas.getContext('2d')
-      context?.drawImage(video, 0, 0, canvas.width, canvas.height)
-      const image = canvas.toDataURL('image/jpeg', 0.72)
-      track.stop()
-      setScreenImage(image)
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+        setCaptureStream(null)
+        setCaptureReady(false)
+      }, { once: true })
+      setCaptureReady(false)
+      setCaptureStream(stream)
     } catch (captureError) {
       if (captureError instanceof DOMException && captureError.name === 'NotAllowedError') return
-      setError('Klarte ikke å hente skjermbildet. Prøv igjen eller last opp et bilde.')
+      setError('Skjermdeling ble avbrutt eller kunne ikke startes. Du kan laste opp et bilde i stedet.')
     }
+  }
+
+  function stopScreenShare() {
+    captureStream?.getTracks().forEach((track) => track.stop())
+    setCaptureStream(null)
+    setCaptureReady(false)
+  }
+
+  function takeScreenImage() {
+    const video = videoRef.current
+    if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) {
+      setError('Vent til forhåndsvisningen er klar før du tar bildet.')
+      return
+    }
+    const scale = Math.min(1, 1600 / video.videoWidth)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(video.videoWidth * scale)
+    canvas.height = Math.round(video.videoHeight * scale)
+    const context = canvas.getContext('2d')
+    if (!context) {
+      setError('Kunne ikke behandle skjermbildet. Prøv å laste opp et bilde i stedet.')
+      return
+    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height)
+    setScreenImage(canvas.toDataURL('image/jpeg', 0.78))
+    setError('')
+    stopScreenShare()
   }
 
   async function uploadImage(file?: File) {
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      setError('Velg en bildefil, for eksempel PNG eller JPG.')
+      setError('Velg en bildefil, for eksempel PNG, JPG eller WebP.')
       return
     }
-    if (file.size > 2_500_000) {
-      setError('Bildet er stort. Velg et bilde under 2,5 MB.')
-      return
+    try {
+      const bitmap = await createImageBitmap(file)
+      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(bitmap.width * scale)
+      canvas.height = Math.round(bitmap.height * scale)
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('Kunne ikke klargjøre bildet.')
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      bitmap.close()
+      const compressed = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.78))
+      if (!compressed) throw new Error('Kunne ikke komprimere bildet.')
+      const data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = reject
+        reader.readAsDataURL(compressed)
+      })
+      setScreenImage(data)
+      setError('')
+    } catch {
+      setError('Bildet kunne ikke åpnes. Prøv et PNG- eller JPG-bilde.')
     }
-    const data = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result))
-      reader.onerror = reject
-      reader.readAsDataURL(file)
-    })
-    setScreenImage(data)
-    setError('')
   }
 
   async function sendMessage(event?: FormEvent, suggested?: string) {
@@ -153,7 +195,8 @@ function TutorPanel({ onClose, mobile = false }: { onClose?: () => void; mobile?
       if (!response.ok) throw new Error(data.error || 'Noe gikk galt.')
       setMessages((current) => [...current, { role: 'assistant', text: data.answer }])
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Kunne ikke sende spørsmålet.')
+      console.error('[Astra tutor] Request failed', requestError)
+      setError(requestError instanceof Error ? requestError.message : 'Kunne ikke sende spørsmålet. Sjekk tilkoblingen og prøv igjen.')
     } finally {
       setPending(false)
       inputRef.current?.focus()
@@ -173,9 +216,10 @@ function TutorPanel({ onClose, mobile = false }: { onClose?: () => void; mobile?
       </div>
       {messages.length === 1 && <div className="suggestion-area"><span>PRØV Å SPØRRE</span><div className="suggestion-chips">{quickPrompts.map((prompt) => <button key={prompt} onClick={() => sendMessage(undefined, prompt)}>{prompt}<ArrowDownLeft size={13} /></button>)}</div></div>}
       {error && <p className="chat-error" role="alert">{error}</p>}
-      {screenImage && <div className="image-attachment"><img src={screenImage} alt="Forhåndsvisning av delt bilde" /><span>Oppgavebilde klart</span><button aria-label="Fjern bilde" onClick={() => setScreenImage(null)}><X size={14} /></button></div>}
-      <form className="composer" onSubmit={(event) => sendMessage(event)}><input ref={inputRef} aria-label="Skriv spørsmålet ditt" placeholder="Spør Astra om hva som helst …" value={input} maxLength={2000} onChange={(event) => setInput(event.target.value)} /><div className="composer-actions"><div className="composer-tools"><IconButton label="Del skjerm for å hente et skjermbilde" onClick={captureScreen}><PanelLeftClose /></IconButton><label className="icon-button" aria-label="Last opp oppgavebilde"><ImagePlus /><input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => uploadImage(event.target.files?.[0])} /></label><span className="composer-divider" /><span className="privacy-label">Bare når du deler</span></div><button className="send-button" disabled={pending || (!input.trim() && !screenImage)} aria-label="Send melding"><Send size={16} /></button></div></form>
-      <p className="privacy-note"><span><Check size={12} /></span> Astra ser bare bildet du velger å dele. Skjermen strømmes ikke.</p>
+      {captureStream && <div className="screen-capture-preview"><video ref={videoRef} autoPlay muted playsInline aria-label="Forhåndsvisning av skjermen som deles" onLoadedData={() => setCaptureReady(true)} /><div className="capture-actions"><span>Forhåndsvisning · bildet sendes ikke før du velger «Ta bilde»</span><button type="button" onClick={takeScreenImage} disabled={!captureReady}><ImagePlus size={15} /> Ta bilde</button><button type="button" className="capture-stop" onClick={stopScreenShare}>Avslutt</button></div></div>}
+      {screenImage && <div className="image-attachment"><img src={screenImage} alt="Forhåndsvisning av bildet som skal deles" /><span>Bildet er klart – send når du vil</span><button aria-label="Fjern bilde" onClick={() => setScreenImage(null)}><X size={14} /></button></div>}
+      <form className="composer" onSubmit={(event) => sendMessage(event)}><input ref={inputRef} aria-label="Skriv spørsmålet ditt" placeholder="Spør Astra om hva som helst …" value={input} maxLength={2000} onChange={(event) => setInput(event.target.value)} /><div className="composer-actions"><div className="composer-tools"><IconButton label={captureStream ? 'Skjermdeling er aktiv' : 'Start skjermdeling og velg bilde når du er klar'} onClick={startScreenShare}><PanelLeftClose /></IconButton><label className="icon-button" aria-label="Last opp oppgavebilde"><ImagePlus /><input type="file" accept="image/*" hidden onChange={(event) => uploadImage(event.target.files?.[0])} /></label><span className="composer-divider" /><span className="privacy-label">Du velger når bildet tas</span></div><button className="send-button" disabled={pending || (!input.trim() && !screenImage)} aria-label="Send melding"><Send size={16} /></button></div></form>
+      <p className="privacy-note"><span><Check size={12} /></span> Astra får bare bildet når du trykker «Ta bilde» og sender det.</p>
     </section>
   )
 }
@@ -195,12 +239,12 @@ export function StudyDashboard({ books }: { books: StudyBook[] }) {
     <div className="app-shell" id="hjem">
       <Sidebar active={active} setActive={setActive} mobileOpen={mobileMenuOpen} close={() => setMobileMenuOpen(false)} />
       <main className="main-area">
-        <header className="topbar"><button className="mobile-menu-button" aria-label="Åpne meny" onClick={() => setMobileMenuOpen(true)}><Menu /></button><div className="breadcrumbs"><span>Arbeidsområde</span><span className="crumb-slash">/</span><strong>{active}</strong></div><div className="topbar-right"><label className="search-box"><Search size={16} /><input placeholder="Søk i bøker og fag …" aria-label="Søk i bøker og fag" value={search} onChange={(event) => setSearch(event.target.value)} /><kbd>⌘ K</kbd></label><button className="help-link"><CircleHelp size={16} /><span>Hjelp</span></button><button className="top-avatar" aria-label="Nora sin profil">N</button></div></header>
+        <header className="topbar"><button className="mobile-menu-button" aria-label="Åpne meny" onClick={() => setMobileMenuOpen(true)}><Menu /></button><div className="breadcrumbs"><span>Arbeidsområde</span><span className="crumb-slash">/</span><strong>{active}</strong></div><div className="topbar-right"><label className="search-box"><Search size={16} /><input placeholder="Søk i bøker og fag …" aria-label="Søk i bøker og fag" value={search} onChange={(event) => setSearch(event.target.value)} /><kbd>⌘ K</kbd></label><button className="help-link"><CircleHelp size={16} /><span>Hjelp</span></button><button className="top-avatar" aria-label="Studieprofil"><GraduationCap size={16} /></button></div></header>
         <div className="main-scroll">
           <div className="page-content">
-            <section className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line" /> MANDAG 14. DESEMBER 2026</div><h1>Hei, Nora <span>—</span> klar for<br className="desktop-break" /> litt <em>aha</em>-følelse?</h1><p className="welcome-subtitle">Små steg teller. Hva skal vi utforske i dag?</p></div><div className="study-streak"><span className="streak-icon"><Sparkles size={16} /></span><div><strong>3 dager</strong><small>på rad med læring</small></div><span className="streak-spark">✳</span></div></section>
-            <section className="featured-lesson"><div className="lesson-copy"><span className="lesson-kicker"><span className="live-dot" /> FORTSETT DER DU SLAPP</span><h2>Hva skjer egentlig<br />når stoffer reagerer?</h2><p>Kapittel 4 <span>·</span> Kjemiske reaksjoner</p><button onClick={() => setSelectedBook(chemistryBooks[0] || books[0])}>Fortsett å lese <ArrowRight size={16} /></button></div><div className="lesson-art" aria-label="Abstrakt illustrasjon av molekyler"><span className="orbit orbit-one" /><span className="orbit orbit-two" /><span className="molecule molecule-a" /><span className="molecule molecule-b" /><span className="molecule molecule-c" /><span className="molecule molecule-d" /><span className="molecule-bond bond-one" /><span className="molecule-bond bond-two" /><span className="molecule-bond bond-three" /><span className="lesson-art-label">H₂O <span>+ CO₂</span></span></div><span className="lesson-progress-label">4 AV 12 KAPITLER</span><div className="lesson-progress"><span /></div></section>
-            <section className="subject-section"><div className="section-heading"><div><span className="section-overline">LÆR I DITT TEMPO</span><h2>Velg et fag</h2></div><button className="text-action" onClick={() => setActive('Bokhylla')}>Se alle fag <ArrowRight size={15} /></button></div><div className="subject-grid"><button className="subject-card subject-chemistry" onClick={() => { setActive('Kjemi'); setSearch('Kjemi') }}><span className="subject-icon"><FlaskConical size={20} /></span><span className="subject-meta">12 KAPITLER <i /> VG1–VG2</span><strong>Kjemi</strong><span className="subject-description">Fra atomer til reaksjoner – forstå verden på molekylnivå.</span><span className="subject-card-footer"><span className="mini-progress"><i /></span><span>4 av 12 kapitler</span><ArrowRight size={16} /></span></button><button className="subject-card subject-math" onClick={() => { setActive('Matematikk'); setSearch('Matematikk') }}><span className="subject-icon"><span className="math-symbol">∑</span></span><span className="subject-meta">10 KAPITLER <i /> VG1–VG2</span><strong>Matematikk</strong><span className="subject-description">Oppdag mønstrene. Ta ett regnestykke om gangen.</span><span className="subject-card-footer"><span className="mini-progress"><i /></span><span>2 av 10 kapitler</span><ArrowRight size={16} /></span></button><button className="subject-card subject-bio" onClick={() => { setActive('Biologi'); setSearch('Biologi') }}><span className="subject-icon"><Atom size={20} /></span><span className="subject-meta">9 KAPITLER <i /> VG1</span><strong>Biologi</strong><span className="subject-description">Se sammenhengene i alt som er levende.</span><span className="subject-card-footer"><span className="mini-progress"><i /></span><span>1 av 9 kapitler</span><ArrowRight size={16} /></span></button></div></section>
+            <section className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line" /> STUDIEVERKSTED</div><h1>Hei! <span>—</span> klar for<br className="desktop-break" /> litt <em>aha</em>-følelse?</h1><p className="welcome-subtitle">Små steg teller. Hva skal vi utforske i dag?</p></div><div className="study-streak"><span className="streak-icon"><BookOpen size={16} /></span><div><strong>Din læringsreise</strong><small>Begynn med et fag</small></div></div></section>
+            <section className="featured-lesson"><div className="lesson-copy"><span className="lesson-kicker"><span className="live-dot" /> UTFORSK KJEMI</span><h2>Hva skjer egentlig<br />når stoffer reagerer?</h2><p>Kjemi <span>·</span> Kjemiske reaksjoner</p><button onClick={() => setSelectedBook(chemistryBooks[0] || books[0])}>Utforsk temaet <ArrowRight size={16} /></button></div><div className="lesson-art" aria-label="Abstrakt illustrasjon av molekyler"><span className="orbit orbit-one" /><span className="orbit orbit-two" /><span className="molecule molecule-a" /><span className="molecule molecule-b" /><span className="molecule molecule-c" /><span className="molecule molecule-d" /><span className="molecule-bond bond-one" /><span className="molecule-bond bond-two" /><span className="molecule-bond bond-three" /><span className="lesson-art-label">H₂O <span>+ CO₂</span></span></div></section>
+            <section className="subject-section"><div className="section-heading"><div><span className="section-overline">LÆR I DITT TEMPO</span><h2>Velg et fag</h2></div><button className="text-action" onClick={() => setActive('Bokhylla')}>Se alle fag <ArrowRight size={15} /></button></div><div className="subject-grid"><button className="subject-card subject-chemistry" onClick={() => { setActive('Kjemi'); setSearch('Kjemi') }}><span className="subject-icon"><FlaskConical size={20} /></span><span className="subject-meta">12 KAPITLER <i /> VG1–VG2</span><strong>Kjemi</strong><span className="subject-description">Fra atomer til reaksjoner – forstå verden på molekylnivå.</span><span className="subject-card-footer"><span>Utforsk faget</span><ArrowRight size={16} /></span></button><button className="subject-card subject-math" onClick={() => { setActive('Matematikk'); setSearch('Matematikk') }}><span className="subject-icon"><span className="math-symbol">∑</span></span><span className="subject-meta">10 KAPITLER <i /> VG1–VG2</span><strong>Matematikk</strong><span className="subject-description">Oppdag mønstrene. Ta ett regnestykke om gangen.</span><span className="subject-card-footer"><span>Utforsk faget</span><ArrowRight size={16} /></span></button><button className="subject-card subject-bio" onClick={() => { setActive('Biologi'); setSearch('Biologi') }}><span className="subject-icon"><Atom size={20} /></span><span className="subject-meta">9 KAPITLER <i /> VG1</span><strong>Biologi</strong><span className="subject-description">Se sammenhengene i alt som er levende.</span><span className="subject-card-footer"><span>Utforsk faget</span><ArrowRight size={16} /></span></button></div></section>
             <section className="books-section"><div className="section-heading"><div><span className="section-overline">UTVALGT FOR DEG</span><h2>{search ? `Søkeresultater` : 'Bøker i bokhylla'}</h2></div><button className="text-action" onClick={() => setShowAllBooks((value) => !value)}>{showAllBooks ? 'Vis færre' : 'Se hele bokhylla'} <ArrowRight size={15} /></button></div><div className="book-grid">{shownBooks.map((book) => <button key={book.slug} className="book-card" onClick={() => setSelectedBook(book)}><BookCover book={book} /><span className="book-info"><span className="book-subject">{book.subject} <i /> {book.level}</span><strong>{book.title}</strong><small>{book.chapters} kapitler <span>·</span> Bok</small></span><span className="book-open"><BookOpen size={15} /></span></button>)}</div>{shownBooks.length === 0 && <p className="empty-search">Ingen bøker matchet søket. Prøv et fag eller et annet søkeord.</p>}</section>
             <footer className="page-footer"><span>Ta én ting om gangen. Du er på vei.</span><span>ASTRA STUDIEVERKSTED <Sparkles size={12} /></span></footer>
           </div>
