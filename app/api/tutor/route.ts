@@ -22,10 +22,17 @@ const modeInstructions = {
 export async function POST(request: Request) {
   const origin = request.headers.get('origin')
   if (origin) {
-    const originHost = new URL(origin).host
+    let originHost: string | null = null
+    try {
+      originHost = new URL(origin).host
+    } catch {
+      return NextResponse.json({ error: 'Forespørselen kom fra en ukjent adresse. Last siden på nytt og prøv igjen.' }, { status: 403 })
+    }
+
     const allowedHosts = [request.headers.get('x-forwarded-host'), request.headers.get('host')]
       .filter((host): host is string => Boolean(host))
-    if (!allowedHosts.includes(originHost)) {
+    const sameOriginFetch = request.headers.get('sec-fetch-site') === 'same-origin'
+    if (!allowedHosts.includes(originHost) && !sameOriginFetch) {
       return NextResponse.json({ error: 'Forespørselen kom fra en ukjent adresse. Last siden på nytt og prøv igjen.' }, { status: 403 })
     }
   }
