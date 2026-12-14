@@ -44,7 +44,8 @@ export async function POST(request: Request) {
     })
 
     return NextResponse.json({ answer: result.text })
-  } catch {
+  } catch (error) {
+    console.error('[Astra tutor] AI request failed')
     return NextResponse.json({ error: 'Astra fikk ikke kontakt med AI akkurat nå. Prøv igjen om litt.' }, { status: 502 })
   }
 }

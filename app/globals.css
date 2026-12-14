@@ -287,4 +287,34 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 .mobile-tutor-fab { right: 15px; bottom: 15px; min-height: 48px; }
 .book-modal { padding: 21px; }
 }
+.reader-page { min-height: 100vh; background: var(--background); }
+.reader-topbar { height: 66px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); background: var(--surface); }
+.reader-back, .reader-brand, .reader-edition { display: inline-flex; align-items: center; gap: 9px; color: var(--foreground); text-decoration: none; font-size: 13px; }
+.reader-back { color: var(--muted-foreground); }
+.reader-brand { font-size: 19px; font-weight: 750; letter-spacing: -1px; }
+.reader-brand > span:last-child { color: var(--primary); margin-left: -8px; }
+.reader-edition { color: var(--muted-foreground); font-size: 10px; letter-spacing: .1em; }
+.reader-layout { max-width: 1180px; margin: 0 auto; padding: 52px 32px; display: grid; grid-template-columns: 220px minmax(0, 680px); justify-content: center; gap: 72px; }
+.reader-index { position: sticky; top: 32px; align-self: start; display: flex; flex-direction: column; gap: 8px; }
+.reader-index h2 { margin: 12px 0 10px; font-size: 19px; }
+.reader-index-link { padding: 9px 10px; border-radius: 8px; color: var(--muted-foreground); font-size: 13px; line-height: 1.5; text-decoration: none; }
+.reader-index-active { color: var(--foreground); background: var(--surface); font-weight: 650; }
+.reader-index-note { margin-top: 34px; padding: 15px; border-radius: 12px; background: var(--accent-soft); color: var(--foreground); }
+.reader-index-note p { font-size: 12px; line-height: 1.55; }
+.reader-index-note a { font-size: 12px; color: var(--primary); font-weight: 700; text-decoration: none; }
+.reader-article { min-width: 0; padding: 46px 52px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 12px 40px rgba(24,35,63,.035); }
+.reader-book-meta { display: flex; align-items: center; gap: 9px; color: var(--muted-foreground); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }
+.reader-book-meta i { width: 4px; height: 4px; border-radius: 50%; background: var(--primary); }
+.reader-article h1 { margin: 19px 0 10px; font-size: clamp(30px, 5vw, 45px); line-height: 1.12; letter-spacing: -.045em; text-wrap: balance; }
+.reader-description { color: var(--muted-foreground); line-height: 1.6; font-size: 15px; }
+.reader-divider { height: 1px; margin: 32px 0; background: var(--border); }
+.book-prose { color: var(--foreground); font-size: 15px; line-height: 1.75; }
+.book-prose h1 { margin-top: 30px; font-size: 30px; }
+.book-prose h2 { margin: 32px 0 12px; font-size: 22px; line-height: 1.3; letter-spacing: -.02em; }
+.book-prose p { margin: 12px 0; }
+.book-prose ul, .book-prose ol { padding-left: 23px; }
+.book-prose li { padding-left: 4px; margin: 7px 0; }
+.reader-footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted-foreground); font-size: 11px; }
+.reader-footer a { display: inline-flex; align-items: center; gap: 7px; color: var(--primary); text-decoration: none; font-weight: 650; }
+@media (max-width: 760px) { .reader-topbar { height: 58px; padding: 0 16px; } .reader-back { font-size: 0; } .reader-back svg { width: 20px; height: 20px; } .reader-edition { font-size: 0; } .reader-edition svg { width: 18px; height: 18px; } .reader-layout { display: block; padding: 18px 12px 40px; } .reader-index { position: static; margin: 0 4px 14px; } .reader-index h2, .reader-index-note, .reader-index-link:not(.reader-index-active), .reader-index .section-overline { display: none; } .reader-index-link { width: fit-content; } .reader-article { padding: 28px 21px; border-radius: 12px; } .reader-footer { align-items: flex-start; flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   ArrowDownLeft, ArrowRight, Atom, BookOpen, Check, ChevronDown, CircleHelp,
   Command, FlaskConical, GraduationCap, Headphones, Home, ImagePlus, Library,
@@ -180,6 +181,7 @@ function TutorPanel({ onClose, mobile = false }: { onClose?: () => void; mobile?
 }
 
 export function StudyDashboard({ books }: { books: StudyBook[] }) {
+  const router = useRouter()
   const [active, setActive] = useState('Oversikt')
   const [search, setSearch] = useState('')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -207,7 +209,7 @@ export function StudyDashboard({ books }: { books: StudyBook[] }) {
       <aside className="tutor-sidebar"><TutorPanel /></aside>
       <button className="mobile-tutor-fab" onClick={() => setMobileTutorOpen(true)} aria-label="Åpne Astra AI"><MessageCircle size={19} /><span>Spør Astra</span></button>
       {mobileTutorOpen && <div className="mobile-tutor-layer"><TutorPanel mobile onClose={() => setMobileTutorOpen(false)} /></div>}
-      {selectedBook && <div className="book-modal-backdrop" role="presentation" onClick={() => setSelectedBook(null)}><section className="book-modal" role="dialog" aria-modal="true" aria-labelledby="book-modal-title" onClick={(event) => event.stopPropagation()}><button className="modal-close" aria-label="Lukk bokdetaljer" onClick={() => setSelectedBook(null)}><X size={18} /></button><BookCover book={selectedBook} /><span className="book-subject">{selectedBook.subject} <i /> {selectedBook.level}</span><h2 id="book-modal-title">{selectedBook.title}</h2><p>{selectedBook.description}</p><div className="chapter-list"><strong>Dette lærer du</strong>{selectedBook.body.split('\n').filter((line) => /^\d+\. /.test(line)).slice(0, 4).map((line) => <span key={line}><Check size={14} />{line.replace(/^\d+\. /, '')}</span>)}</div><button className="modal-start" onClick={() => setSelectedBook(null)}>Åpne boka <ArrowRight size={16} /></button></section></div>}
+      {selectedBook && <div className="book-modal-backdrop" role="presentation" onClick={() => setSelectedBook(null)}><section className="book-modal" role="dialog" aria-modal="true" aria-labelledby="book-modal-title" onClick={(event) => event.stopPropagation()}><button className="modal-close" aria-label="Lukk bokdetaljer" onClick={() => setSelectedBook(null)}><X size={18} /></button><BookCover book={selectedBook} /><span className="book-subject">{selectedBook.subject} <i /> {selectedBook.level}</span><h2 id="book-modal-title">{selectedBook.title}</h2><p>{selectedBook.description}</p><div className="chapter-list"><strong>Dette lærer du</strong>{selectedBook.body.split('\n').filter((line) => /^\d+\. /.test(line)).slice(0, 4).map((line) => <span key={line}><Check size={14} />{line.replace(/^\d+\. /, '')}</span>)}</div><button className="modal-start" onClick={() => router.push(`/books/${selectedBook.slug}`)}>Åpne boka <ArrowRight size={16} /></button></section></div>}
     </div>
   )
 }
