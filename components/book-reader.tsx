@@ -8,6 +8,7 @@ type BookReaderProps = {
   subject: string
   level: string
   description: string
+  chapterTotal: number
   children: ReactNode
 }
 
@@ -66,7 +67,7 @@ function readableEquation(value: string) {
     .trim()
 }
 
-export function BookReader({ title, subject, level, description, children }: BookReaderProps) {
+export function BookReader({ title, subject, level, description, chapterTotal, children }: BookReaderProps) {
   const [toolbar, setToolbar] = useState<Toolbar | null>(null)
   const [panelOpen, setPanelOpen] = useState(false)
   const [focusText, setFocusText] = useState('')
@@ -79,7 +80,7 @@ export function BookReader({ title, subject, level, description, children }: Boo
   const [captureReady, setCaptureReady] = useState(false)
   const [pending, setPending] = useState(false)
   const [chapterIndex, setChapterIndex] = useState(0)
-  const [chapterCount, setChapterCount] = useState(0)
+  const [chapterCount, setChapterCount] = useState(chapterTotal)
   const [pageTurning, setPageTurning] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const threadRef = useRef<HTMLDivElement>(null)

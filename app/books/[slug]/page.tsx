@@ -5,6 +5,13 @@ import { ArrowLeft, BookOpen, Sparkles } from 'lucide-react'
 import { BookReader } from '@/components/book-reader'
 import { cms } from '@/lib/cms'
 
+export async function generateStaticParams() {
+  const books = await cms.getEntries('books')
+  return books
+    .filter((book) => book.data.status === 'published')
+    .map((book) => ({ slug: book.slug }))
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const book = await cms.getEntry('books', (await params).slug)
   return { title: book?.data.status === 'published' ? `${book.title} · Astra` : 'Bok ikke funnet · Astra' }
@@ -31,7 +38,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
           ))}
           <div className="reader-index-note"><Sparkles size={15} /><p>Står du fast? Spør Astra om et begrep eller et regnestykke.</p><Link href="/#hjem">Spør Astra <span>→</span></Link></div>
         </aside>
-        <BookReader title={book.title} subject={book.data.subject} level={book.data.level} description={book.data.description}>
+        <BookReader title={book.title} subject={book.data.subject} level={book.data.level} description={book.data.description} chapterTotal={book.data.chapters}>
           <Content markdown={book.body} />
         </BookReader>
       </div>
